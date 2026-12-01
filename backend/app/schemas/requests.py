@@ -22,3 +22,7 @@ class EmailRequest(BaseModel):
         if not self.subject.strip() and not self.body.strip():
             raise ValueError("Provide a subject or a body")
         return self
+
+class HtmlRequest(BaseModel):
+    html: str = Field(min_length=1, max_length=500_000)
+    url: str | None = Field(default=None, max_length=2048)

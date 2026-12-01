@@ -1,7 +1,8 @@
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.schemas.common import ModalityResult
-from app.schemas.requests import EmailRequest, UrlRequest
+from app.schemas.requests import EmailRequest, HtmlRequest, UrlRequest
+from app.services.credential_service import InvalidHtmlError, analyze_credentials
 from app.services.email_service import analyze_email
 from app.services.image_security import MAX_BYTES, ImageTooLargeError, InvalidImageError
 from app.services.screenshot_service import analyze_screenshot
@@ -9,6 +10,13 @@ from app.services.url_features import InvalidUrlError
 from app.services.url_service import analyze_url
 
 router = APIRouter(prefix="/analyze", tags=["analyze"])
+
+@router.post("/credentials", response_model=ModalityResult)
+def analyze_credentials_endpoint(req: HtmlRequest):
+    try:
+        return analyze_credentials(req.html, req.url.strip() if req.url else None)
+    except (InvalidHtmlError, InvalidUrlError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @router.post("/email", response_model=ModalityResult)
 def analyze_email_endpoint(req: EmailRequest):
