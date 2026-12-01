@@ -1,0 +1,88 @@
+{
+  "caveat": "Pairs are synthetic: URLs and emails come from unrelated datasets and were paired by true label. This assumes the modalities are independent given the label and never disagree about the truth, which favours fusion. Results demonstrate the mechanism under ideal conditions and do not show real-world superiority. Screenshot and credential modules have no labelled data and were not evaluated.",
+  "pairs_per_class": 3000,
+  "seed": 42,
+  "max_fpr": 0.01,
+  "metrics_half_b": {
+    "url_only": {
+      "threshold": 0.6995128383067271,
+      "precision": 0.9846322722283205,
+      "recall": 0.5995989304812834,
+      "f1": 0.7453261321146656,
+      "pr_auc": 0.8923380712622393,
+      "false_positive_rate": 0.009308510638297872,
+      "confusion_matrix": {
+        "tn": 1490,
+        "fp": 14,
+        "fn": 599,
+        "tp": 897
+      },
+      "n": 3000,
+      "n_positive": 1496
+    },
+    "email_only": {
+      "threshold": 0.9933774834437087,
+      "precision": 0.986013986013986,
+      "recall": 0.2827540106951872,
+      "f1": 0.43948051948051947,
+      "pr_auc": 0.9490414693475829,
+      "false_positive_rate": 0.003989361702127659,
+      "confusion_matrix": {
+        "tn": 1498,
+        "fp": 6,
+        "fn": 1073,
+        "tp": 423
+      },
+      "n": 3000,
+      "n_positive": 1496
+    },
+    "rule_fusion": {
+      "threshold": 0.9933774834437086,
+      "precision": 0.9939577039274925,
+      "recall": 0.6597593582887701,
+      "f1": 0.793089594214544,
+      "pr_auc": 0.9774889511784617,
+      "false_positive_rate": 0.003989361702127659,
+      "confusion_matrix": {
+        "tn": 1498,
+        "fp": 6,
+        "fn": 509,
+        "tp": 987
+      },
+      "n": 3000,
+      "n_positive": 1496
+    },
+    "stacked_lr (experiment, not served)": {
+      "threshold": 0.8767352291380874,
+      "precision": 0.9908103592314118,
+      "recall": 0.7927807486631016,
+      "f1": 0.8808020794652803,
+      "pr_auc": 0.9856363423439327,
+      "false_positive_rate": 0.007313829787234043,
+      "confusion_matrix": {
+        "tn": 1493,
+        "fp": 11,
+        "fn": 310,
+        "tp": 1186
+      },
+      "n": 3000,
+      "n_positive": 1496
+    }
+  },
+  "best_single": "email_only",
+  "pr_auc_diff_vs_best_single": {
+    "mean": 0.028560568265473527,
+    "ci95": [
+      0.023121654424892626,
+      0.03426756971053527
+    ]
+  },
+  "stacked_lr_coef": [
+    1.2189611965813867,
+    0.5027056584870655
+  ],
+  "not_evaluated": [
+    "screenshot",
+    "credential"
+  ]
+}
