@@ -78,5 +78,6 @@ class AnalysisReport(BaseModel):
     created_at: datetime
     modalities: list[ModalityResult]
     fusion: FusionResult
+    summary: str = ""
     recommended_action: str
     model_versions: dict[str, str]

@@ -3,6 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.fusion.rules import FUSION_VERSION, fuse, recommended_action
+from app.fusion.summary import build_summary
 from app.schemas.common import AnalysisReport, Modality, ModalityResult
 from app.services.credential_service import InvalidHtmlError, analyze_credentials
 from app.services.email_service import analyze_email
@@ -60,6 +61,7 @@ def run_analysis(url: str | None, subject: str | None, body: str | None,
     versions = {r.modality.value: r.model_version for r in results if r.available and r.model_version}
     versions["fusion"] = FUSION_VERSION
     return AnalysisReport(
+        summary=build_summary(results, fusion),
         analysis_id=uuid.uuid4().hex, request_id=request_id,
         created_at=datetime.now(UTC), modalities=results, fusion=fusion,
         recommended_action=recommended_action(fusion), model_versions=versions,
