@@ -51,3 +51,32 @@ class ModalityResult(BaseModel):
         if self.probability is not None and not self.probability_calibrated:
             raise ValueError("probability requires probability_calibrated=True")
         return self
+
+class RiskCategory(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class FusionResult(BaseModel):
+    risk_category: RiskCategory
+    risk_score: float | None = Field(default=None, ge=0, le=100)
+    risk_score_definition: str
+    calibrated_probability: float | None = Field(default=None, ge=0, le=1)
+    confidence: float = Field(ge=0, le=1)
+    uncertainty_reasons: list[str] = []
+    contradictions: list[str] = []
+    missing_modalities: list[Modality] = []
+    drivers: list[str] = []
+    fusion_method: str
+
+
+class AnalysisReport(BaseModel):
+    analysis_id: str
+    request_id: str | None = None
+    created_at: datetime
+    modalities: list[ModalityResult]
+    fusion: FusionResult
+    recommended_action: str
+    model_versions: dict[str, str]
