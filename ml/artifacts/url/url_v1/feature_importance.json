@@ -1,0 +1,27 @@
+{
+  "method": "mean absolute TreeSHAP contribution (log-odds, raw score)",
+  "n": 3000,
+  "importance": {
+    "longest_host_label": 0.844294587967652,
+    "num_digits_host": 0.740006913518463,
+    "url_length": 0.6949603897614827,
+    "num_subdomains": 0.6857756913823121,
+    "num_dots_host": 0.6064121127383361,
+    "host_entropy": 0.43593647819783127,
+    "host_length": 0.21824868706486106,
+    "num_hyphens_host": 0.20108109845159594,
+    "digit_ratio_host": 0.17101617126134866,
+    "tld_length": 0.11165329944487198,
+    "suspicious_token_count": 0.05719472943304615,
+    "host_is_ip": 0.0009050635289817435,
+    "path_length": 0.0,
+    "query_length": 0.0,
+    "num_percent_encoded": 0.0,
+    "has_at_symbol": 0.0,
+    "has_port": 0.0,
+    "num_query_params": 0.0,
+    "path_depth": 0.0,
+    "has_punycode": 0.0,
+    "is_shortener": 0.0
+  }
+}

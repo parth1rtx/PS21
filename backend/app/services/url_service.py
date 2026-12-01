@@ -7,6 +7,7 @@ import joblib
 import pandas as pd
 
 from app.schemas.common import Evidence, Label, Modality, ModalityResult
+from app.services.explain import FEATURE_LABELS, lightgbm_drivers
 from app.services.url_features import build_evidence, extract_features, normalize_url
 
 _ROOT = Path(__file__).resolve().parents[3]  # the project root, D:\PS21
@@ -53,6 +54,14 @@ def analyze_url(raw_url: str) -> ModalityResult:
         id="url.model_estimate",
         description=f"URL model ({cfg['model']}) estimated a calibrated phishing probability of {p:.2f}",
         severity="info", kind="model_inference", source=cfg["version"])]
+
+    drivers = lightgbm_drivers(model, X)
+    if drivers:
+        evidence.append(Evidence(
+            id="url.model_drivers", severity="info", kind="model_inference",
+            source=cfg["version"],
+            description="Hostname features that pushed the model's raw score most toward phishing",
+            observed_value="; ".join(f"{FEATURE_LABELS.get(n, n)} = {v:g}" for n, v, _ in drivers)))
 
     limits = [
         "Lexical analysis only: no domain age, reputation or page content was checked.",
