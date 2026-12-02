@@ -1,4 +1,6 @@
-import type { AnalysisReport, Health, ModalityResult } from './types'
+import type {
+  AnalysisList, AnalysisReport, Evaluation, FeedbackOut, Health, ModalityResult, Stats,
+} from './types'
 
 export class ApiError extends Error {
   status: number
@@ -80,6 +82,7 @@ export interface CombinedInput {
   body: string
   html: string
   screenshot: File | null
+  save: boolean
 }
 
 export function analyzeMultimodal(input: CombinedInput) {
@@ -89,5 +92,31 @@ export function analyzeMultimodal(input: CombinedInput) {
   if (input.body.trim()) form.append('email_body', input.body)
   if (input.html.trim()) form.append('html', input.html)
   if (input.screenshot) form.append('screenshot', input.screenshot)
+  form.append('save', input.save ? 'true' : 'false')
   return request<AnalysisReport>('/api/v1/analyze/multimodal', { method: 'POST', body: form })
 }
+
+export const getStats = () => request<Stats>('/api/v1/analyses/stats')
+
+export const listAnalyses = (limit: number, offset: number, category?: string) =>
+  request<AnalysisList>(
+    `/api/v1/analyses?limit=${limit}&offset=${offset}` +
+      (category ? `&risk_category=${encodeURIComponent(category)}` : ''),
+  )
+
+export const getAnalysis = (id: string) =>
+  request<AnalysisReport>(`/api/v1/analyses/${encodeURIComponent(id)}`)
+
+export const deleteAnalysis = (id: string) =>
+  request<{ deleted: boolean }>(`/api/v1/analyses/${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+export const sendFeedback = (analysisId: string, rating: string, comment: string) =>
+  postJson<FeedbackOut>('/api/v1/feedback', {
+    analysis_id: analysisId,
+    rating,
+    comment: comment.trim() || null,
+  })
+
+export const getEvaluation = () => request<Evaluation>('/api/v1/evaluation')
+
+export const reportUrl = (id: string) => `/api/v1/analyses/${encodeURIComponent(id)}/report`

@@ -7,6 +7,7 @@ import { useRequest } from '../useRequest'
 
 export default function CombinedPage() {
   const [url, setUrl] = useState('')
+  const [save, setSave] = useState(true)
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [html, setHtml] = useState('')
@@ -33,7 +34,7 @@ export default function CombinedPage() {
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
-          void req.run(() => analyzeMultimodal({ url, subject, body, html, screenshot: file }))
+          void req.run(() => analyzeMultimodal({ url, subject, body, html, screenshot: file, save }))
         }}
       >
         <button type="button" onClick={fillExample} className="text-sm text-sky-400 underline">
@@ -68,6 +69,12 @@ export default function CombinedPage() {
           }}
         />
         {fileError && <p className="text-sm text-red-300">{fileError}</p>}
+
+        <label className="flex items-center gap-2 text-sm text-slate-300">
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+                Save the findings to history. The text, HTML and image you entered are never saved, and
+                    URL query strings are removed.
+        </label>
 
         <button className={buttonCls} disabled={req.loading || nothing}>
           Analyze
