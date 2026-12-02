@@ -27,6 +27,9 @@ If you are developing a production application, we recommend enabling type-aware
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }
 }
+
+Terminal 1: uvicorn app.main:app --reload --app-dir backend
+Terminal 2: cd frontend && npm install && npm run dev   (http://localhost:5173)
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
