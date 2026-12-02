@@ -1,5 +1,10 @@
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+import logging
 
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database.repository import save_report
+from app.database.session import DbSession
 from app.schemas.common import AnalysisReport, ModalityResult
 from app.schemas.requests import EmailRequest, HtmlRequest, UrlRequest
 from app.services.analysis_service import NoInputError, run_analysis
@@ -9,6 +14,8 @@ from app.services.image_security import MAX_BYTES, ImageTooLargeError, InvalidIm
 from app.services.screenshot_service import analyze_screenshot
 from app.services.url_features import InvalidUrlError
 from app.services.url_service import analyze_url
+
+log = logging.getLogger("phishguard")
 
 router = APIRouter(prefix="/analyze", tags=["analyze"])
 FIELD_LIMITS = {"url": 2048, "email_subject": 998, "email_body": 200_000, "html": 500_000}
@@ -44,10 +51,12 @@ def analyze_screenshot_endpoint(file: UploadFile = File(...), url: str | None = 
 @router.post("/multimodal", response_model=AnalysisReport)
 def analyze_multimodal_endpoint(
     request: Request,
+    db: DbSession,
     url: str | None = Form(default=None),
     email_subject: str | None = Form(default=None),
     email_body: str | None = Form(default=None),
     html: str | None = Form(default=None),
+    save: bool = Form(default=True),
     screenshot: UploadFile | None = File(default=None),
 ):
     fields = {"url": url, "email_subject": email_subject, "email_body": email_body, "html": html}
@@ -56,9 +65,18 @@ def analyze_multimodal_endpoint(
             raise HTTPException(status_code=422, detail=f"{name} is too long")
     image = screenshot.file.read(MAX_BYTES + 1) if screenshot and screenshot.filename else None
     try:
-        return run_analysis(url, email_subject, email_body, html, image,
-                            request_id=getattr(request.state, "request_id", None))
+        report = run_analysis(url, email_subject, email_body, html, image,
+                              request_id=getattr(request.state, "request_id", None))
     except ImageTooLargeError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
     except (NoInputError, InvalidImageError, InvalidUrlError, InvalidHtmlError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if save:
+        try:
+            save_report(db, report, url)
+            report.saved = True
+        except SQLAlchemyError as exc:  # the analysis still works if the database is down
+            db.rollback()
+            log.error("Could not save analysis: %s", type(exc).__name__)
+    return report

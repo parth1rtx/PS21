@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI
 
-from app.api import analyze
+from app.api import analyze, history
 from app.core.errors import register_error_handlers
 from app.core.middleware import RequestIDMiddleware
 
@@ -11,6 +11,7 @@ logging.basicConfig(level="INFO", format="%(asctime)s %(levelname)s %(name)s %(m
 
 app = FastAPI(title="PhishGuard Fusion AI")
 app.include_router(analyze.router, prefix="/api/v1")
+app.include_router(history.router, prefix="/api/v1")
 app.add_middleware(RequestIDMiddleware)
 register_error_handlers(app)
 
