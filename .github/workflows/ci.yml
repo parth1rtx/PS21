@@ -1,5 +1,11 @@
 name: CI
 on: [push, pull_request]
+
+env:
+  POSTGRES_USER: phishguard
+  POSTGRES_PASSWORD: changeme
+  POSTGRES_DB: phishguard
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -35,3 +41,33 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/Dockerfile
+          load: true
+          tags: phishguard-backend:test
+      - name: Build frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: frontend/Dockerfile
+          load: true
+          tags: phishguard-frontend:test
+      - name: Test docker-compose up
+        run: |
+          docker compose -f docker-compose.yml up -d --build
+          sleep 15
+          docker compose ps
+          curl -f http://localhost:8000/api/v1/health || exit 1
+          curl -f http://localhost/ || exit 1
+          docker compose down -v
