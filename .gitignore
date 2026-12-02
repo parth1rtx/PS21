@@ -12,3 +12,4 @@ ml/artifacts/**/*.joblib
 .pytest_cache/
 .vscode/
 venv/
+*.db

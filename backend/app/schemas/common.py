@@ -76,6 +76,8 @@ class AnalysisReport(BaseModel):
     analysis_id: str
     request_id: str | None = None
     created_at: datetime
+    inputs_provided: list[Modality] = []
+    saved: bool = False
     modalities: list[ModalityResult]
     fusion: FusionResult
     summary: str = ""

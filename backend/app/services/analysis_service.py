@@ -60,9 +60,16 @@ def run_analysis(url: str | None, subject: str | None, body: str | None,
     fusion = fuse(results)
     versions = {r.modality.value: r.model_version for r in results if r.available and r.model_version}
     versions["fusion"] = FUSION_VERSION
+    provided = [
+        kind for kind, present in (
+            (Modality.URL, bool(url)), (Modality.EMAIL, has_email),
+            (Modality.SCREENSHOT, has_image), (Modality.CREDENTIAL, has_html),
+        ) if present
+    ]
     return AnalysisReport(
         summary=build_summary(results, fusion),
         analysis_id=uuid.uuid4().hex, request_id=request_id,
         created_at=datetime.now(UTC), modalities=results, fusion=fusion,
         recommended_action=recommended_action(fusion), model_versions=versions,
+        inputs_provided=provided,
     )
