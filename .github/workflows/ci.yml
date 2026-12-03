@@ -59,8 +59,8 @@ jobs:
       - name: Build frontend image
         uses: docker/build-push-action@v5
         with:
-          context: frontend
-          file: Dockerfile
+          context: .
+          file: frontend/Dockerfile
           load: true
           tags: phishguard-frontend:test
       - name: Test docker-compose up
