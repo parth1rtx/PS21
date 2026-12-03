@@ -59,14 +59,20 @@ jobs:
       - name: Build frontend image
         uses: docker/build-push-action@v5
         with:
-          context: .
-          file: frontend/Dockerfile
+          context: frontend
+          file: Dockerfile
           load: true
           tags: phishguard-frontend:test
       - name: Test docker-compose up
         run: |
           docker compose -f docker-compose.yml up -d --build
-          sleep 15
+          # Wait for services to be healthy
+          for i in {1..30}; do
+            if docker compose ps | grep -q "healthy"; then
+              break
+            fi
+            sleep 2
+          done
           docker compose ps
           curl -f http://localhost:8000/api/v1/health || exit 1
           curl -f http://localhost/ || exit 1

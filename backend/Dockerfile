@@ -22,7 +22,7 @@ RUN pip install --no-cache-dir -r requirements.txt -r requirements-ml.txt
 
 # Copy application code
 COPY backend/app ./app
-COPY backend/alembic.ini ./alembic.ini
+COPY alembic.ini ./alembic.ini
 COPY alembic ./alembic
 COPY ml ./ml
 
