@@ -1,0 +1,86 @@
+import os
+import sys
+from typing import List, Optional
+
+REQUIRED_VARS = [
+    "PHISHGUARD_DATABASE_URL",
+    "PHISHGUARD_URL_MODEL_DIR",
+    "PHISHGUARD_EMAIL_MODEL_DIR",
+]
+
+OPTIONAL_VARS = [
+    "PHISHGUARD_CORS_ORIGINS",
+    "PHISHGUARD_RATE_LIMIT_ANALYZE",
+    "PHISHGUARD_RATE_LIMIT_OTHER",
+    "PHISHGUARD_API_KEY",
+]
+
+
+def validate_env() -> List[str]:
+    """Validate required environment variables. Returns list of errors."""
+    errors: List[str] = []
+
+    for var in REQUIRED_VARS:
+        value = os.environ.get(var)
+        if not value or not value.strip():
+            errors.append(f"Missing required environment variable: {var}")
+
+    # Validate rate limits are integers
+    for var in ["PHISHGUARD_RATE_LIMIT_ANALYZE", "PHISHGUARD_RATE_LIMIT_OTHER"]:
+        value = os.environ.get(var)
+        if value:
+            try:
+                int(value)
+            except ValueError:
+                errors.append(f"Invalid integer for {var}: {value}")
+
+    # Validate model directories exist
+    url_dir = os.environ.get("PHISHGUARD_URL_MODEL_DIR")
+    email_dir = os.environ.get("PHISHGUARD_EMAIL_MODEL_DIR")
+    if url_dir and not os.path.isdir(url_dir):
+        errors.append(f"URL model directory does not exist: {url_dir}")
+    if email_dir and not os.path.isdir(email_dir):
+        errors.append(f"Email model directory does not exist: {email_dir}")
+
+    return errors
+
+
+def check_env() -> None:
+    """Validate environment and exit if invalid."""
+    errors = validate_env()
+    if errors:
+        print("Environment validation failed:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        sys.exit(1)
+
+
+def get_database_url() -> str:
+    """Get validated database URL."""
+    url = os.environ.get("PHISHGUARD_DATABASE_URL")
+    if not url:
+        raise ValueError("PHISHGUARD_DATABASE_URL is required")
+    return url
+
+
+def get_cors_origins() -> List[str]:
+    """Get CORS origins list."""
+    origins = os.environ.get("PHISHGUARD_CORS_ORIGINS", "")
+    if not origins:
+        return []
+    return [o.strip() for o in origins.split(",") if o.strip()]
+
+
+def get_rate_limits() -> tuple[int, int]:
+    """Get validated rate limits."""
+    analyze = int(os.environ.get("PHISHGUARD_RATE_LIMIT_ANALYZE", "20"))
+    other = int(os.environ.get("PHISHGUARD_RATE_LIMIT_OTHER", "120"))
+    return analyze, other
+
+
+def get_model_dirs() -> dict:
+    """Get model directory paths."""
+    return {
+        "url": os.environ.get("PHISHGUARD_URL_MODEL_DIR", "/app/ml/artifacts/url"),
+        "email": os.environ.get("PHISHGUARD_EMAIL_MODEL_DIR", "/app/ml/artifacts/email"),
+    }
