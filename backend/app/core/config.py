@@ -34,13 +34,31 @@ def validate_env() -> List[str]:
             except ValueError:
                 errors.append(f"Invalid integer for {var}: {value}")
 
-    # Validate model directories exist
+    # Validate model directories exist AND contain model artifacts
     url_dir = os.environ.get("PHISHGUARD_URL_MODEL_DIR")
     email_dir = os.environ.get("PHISHGUARD_EMAIL_MODEL_DIR")
-    if url_dir and not os.path.isdir(url_dir):
-        errors.append(f"URL model directory does not exist: {url_dir}")
-    if email_dir and not os.path.isdir(email_dir):
-        errors.append(f"Email model directory does not exist: {email_dir}")
+    if url_dir:
+        if not os.path.isdir(url_dir):
+            errors.append(f"URL model directory does not exist: {url_dir}")
+        elif not any(f.endswith((".joblib", ".pkl", ".lgb")) for f in os.listdir(url_dir)):
+            errors.append(f"URL model directory has no model artifacts (.joblib/.pkl/.lgb): {url_dir}")
+    if email_dir:
+        if not os.path.isdir(email_dir):
+            errors.append(f"Email model directory does not exist: {email_dir}")
+        elif not any(f.endswith((".joblib", ".pkl", ".lgb")) for f in os.listdir(email_dir)):
+            errors.append(f"Email model directory has no model artifacts (.joblib/.pkl/.lgb): {email_dir}")
+
+    # Validate database connectivity
+    db_url = os.environ.get("PHISHGUARD_DATABASE_URL")
+    if db_url:
+        try:
+            from sqlalchemy import create_engine, text
+            engine = create_engine(db_url, pool_pre_ping=True)
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            engine.dispose()
+        except Exception as e:
+            errors.append(f"Database connection failed: {e}")
 
     return errors
 

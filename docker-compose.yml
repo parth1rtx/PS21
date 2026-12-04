@@ -1,6 +1,4 @@
 # docker-compose.yml - PhishGuard Fusion AI stack
-version: "3.8"
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -41,8 +39,12 @@ services:
         condition: service_healthy
     volumes:
       - ./ml:/app/ml:ro
-      - ./requirements.txt:/app/requirements.txt:ro
-      - ./requirements-ml.txt:/app/requirements-ml.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   frontend:
@@ -53,7 +55,8 @@ services:
     ports:
       - "80:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
