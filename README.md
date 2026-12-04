@@ -13,41 +13,164 @@ PhishGuard Fusion AI detects phishing attempts by analyzing multiple modalities 
 
 The **fusion engine** combines modality scores using a calibrated rule-based approach (OR logic with confidence weighting) to produce a final risk category: `critical`, `high`, `suspicious`, or `benign`.
 
-## Quick Start
+## Quick Start (Docker — Recommended)
 
-### Using Docker Compose (Recommended)
+### Prerequisites
+
+- **Docker Desktop** (Windows/Mac) or **Docker Engine + Docker Compose** (Linux)
+  - Download: https://www.docker.com/products/docker-desktop/
+  - Verify: `docker --version` and `docker compose version`
+- **Git** — https://git-scm.com/
+- **Free ports**: 80 (frontend), 8000 (backend), 5432 (postgres)
+
+### Step-by-Step Setup
+
+#### 1. Clone the Repository
 
 ```bash
-# Clone and configure
-git clone <repo-url>
-cd phishguard-fusion-ai
-cp .env.example .env
-# Edit .env with your settings
-
-# Start all services
-docker compose up -d --build
-
-# Access the application
-# Frontend: http://localhost
-# Backend API: http://localhost:8000
-# API Docs: http://localhost:8000/docs
+git clone https://github.com/parth1rtx/PS21.git
+cd PS21
 ```
 
-### Local Development
+#### 2. Configure Environment Variables
 
 ```bash
-# Backend
+# Copy the example environment file
+cp .env.example .env
+```
+
+Edit `.env` if needed (defaults work for local development):
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `POSTGRES_USER` | Database user | `phishguard` |
+| `POSTGRES_PASSWORD` | Database password | `changeme` |
+| `POSTGRES_DB` | Database name | `phishguard` |
+| `PHISHGUARD_CORS_ORIGINS` | Allowed CORS origins | `http://localhost:5173,http://localhost:80` |
+| `PHISHGUARD_RATE_LIMIT_ANALYZE` | Requests/min for analyze endpoints | `20` |
+| `PHISHGUARD_RATE_LIMIT_OTHER` | Requests/min for other endpoints | `120` |
+| `PHISHGUARD_API_KEY` | Optional API key for auth | (disabled) |
+
+#### 3. Build and Start All Services
+
+```bash
+docker compose up --build -d
+```
+
+This will:
+- Pull base images (postgres, python, node, nginx)
+- Build backend and frontend images
+- Start PostgreSQL, backend API, and frontend web server
+
+> **First run takes 5–10 minutes** while dependencies download. Subsequent starts are much faster.
+
+#### 4. Verify Services Are Running
+
+```bash
+docker ps
+```
+
+You should see 3 containers, all with status `Up`:
+
+| Container | Port | Health |
+|-----------|------|--------|
+| `phishguard-postgres` | 5432 | healthy |
+| `phishguard-backend` | 8000 | healthy |
+| `phishguard-frontend` | 80 | healthy |
+
+#### 5. Test the Application
+
+```bash
+# Backend health check
+curl http://localhost:8000/api/v1/health
+# Expected: {"status":"ok","version":"0.1.0","time":"..."}
+
+# Test URL analysis
+curl -X POST http://localhost:8000/api/v1/analyze/url \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://github.com/login"}'
+```
+
+#### 6. Access the Application
+
+| Service | URL |
+|---------|-----|
+| Frontend UI | http://localhost |
+| Backend API | http://localhost:8000 |
+| API Documentation (Swagger) | http://localhost:8000/docs |
+| API Documentation (ReDoc) | http://localhost:8000/redoc |
+
+### Troubleshooting
+
+#### Docker build fails or services won't start
+```bash
+# Clean rebuild from scratch
+docker compose down --rmi all
+docker system prune -f
+docker compose up --build -d
+```
+
+#### Port already in use
+Change the ports in `docker-compose.yml`:
+```yaml
+ports:
+  - "8080:80"     # frontend (instead of 80:80)
+  - "8001:8000"   # backend (instead of 8000:8000)
+```
+
+#### Backend crashes with "ModuleNotFoundError"
+The `backend/requirements.txt` file must exist and be up to date. Rebuild:
+```bash
+docker compose build backend --no-cache
+docker compose up -d
+```
+
+#### Check logs for errors
+```bash
+# All services
+docker compose logs -f
+
+# Specific service
+docker compose logs -f backend
+docker compose logs -f frontend
+docker compose logs -f postgres
+```
+
+### Stopping and Restarting
+
+```bash
+# Stop all services (preserves data)
+docker compose stop
+
+# Start again
+docker compose start
+
+# Stop and remove containers (preserves volumes)
+docker compose down
+
+# Stop, remove containers AND images
+docker compose down --rmi all
+```
+
+### Local Development (Without Docker)
+
+#### Backend
+```bash
 cd backend
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt -r requirements-ml.txt
+source venv/bin/activate        # Linux/Mac
+# venv\Scripts\activate        # Windows
+
+pip install -r requirements.txt
 cp ../.env.example ../.env
 uvicorn app.main:app --reload --port 8000
+```
 
-# Frontend (separate terminal)
+#### Frontend (separate terminal)
+```bash
 cd frontend
 npm install
-npm run dev  # Runs on http://localhost:5173
+npm run dev                      # Runs on http://localhost:5173
 ```
 
 ## Architecture
