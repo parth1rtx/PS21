@@ -26,8 +26,10 @@ COPY alembic.ini ./alembic.ini
 COPY alembic ./alembic
 COPY ml ./ml
 
-# Copy entrypoint
-COPY backend/entrypoint.sh /app/entrypoint.sh
+# Create the entrypoint inline so the build never depends on finding
+# backend/entrypoint.sh in the Docker build context (Render can fail to
+# deliver it, giving "/backend/entrypoint.sh": not found).
+RUN printf '#!/bin/sh\nset -e\n\necho "[entrypoint] Running database migrations..."\nalembic -c /app/alembic.ini upgrade head\n\necho "[entrypoint] Starting application..."\nexec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app && chmod +x /app/entrypoint.sh
