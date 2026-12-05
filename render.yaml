@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: phishguard-backend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PHISHGUARD_DATABASE_URL
+        fromDatabase:
+          name: phishguard-db
+          property: connectionString
+      - key: PHISHGUARD_CORS_ORIGINS
+        value: https://phishguard.vercel.app
+      - key: PHISHGUARD_API_KEY
+        generateValue: true
+      - key: PHISHGUARD_RATE_LIMIT_ANALYZE
+        value: "20"
+      - key: PHISHGUARD_RATE_LIMIT_OTHER
+        value: "120"
+      - key: PHISHGUARD_URL_MODEL_DIR
+        value: /app/ml/artifacts/url/url_v1
+      - key: PHISHGUARD_EMAIL_MODEL_DIR
+        value: /app/ml/artifacts/email/email_v1_clean
+    healthCheckPath: /api/v1/health
+    dockerfilePath: backend/Dockerfile
+
+databases:
+  - name: phishguard-db
+    databaseName: phishguard
+    user: phishguard
+    plan: free
+    region: oregon
