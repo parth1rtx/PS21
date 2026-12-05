@@ -6,10 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import analyze, history
+from app.core.config import check_env, get_cors_origins
 from app.core.errors import register_error_handlers
 from app.core.logging_redaction import RedactingFilter
 from app.core.middleware import RequestIDMiddleware
-from app.core.config import check_env, get_cors_origins, get_rate_limits, get_model_dirs
 from app.core.protection import (
     BodyLimitMiddleware,
     RateLimitMiddleware,
@@ -55,4 +55,4 @@ def health():
         "status": "ok",
         "version": "0.1.0",
         "time": datetime.now(UTC).isoformat(),
-    }   
+    }

@@ -1,6 +1,6 @@
 import os
 import sys
-from typing import List, Optional
+from typing import list
 
 REQUIRED_VARS = [
     "PHISHGUARD_DATABASE_URL",
@@ -16,9 +16,9 @@ OPTIONAL_VARS = [
 ]
 
 
-def validate_env() -> List[str]:
+def validate_env() -> list[str]:
     """Validate required environment variables. Returns list of errors."""
-    errors: List[str] = []
+    errors: list[str] = []
 
     for var in REQUIRED_VARS:
         value = os.environ.get(var)
@@ -53,11 +53,13 @@ def validate_env() -> List[str]:
     if db_url:
         try:
             from sqlalchemy import create_engine, text
+            from sqlalchemy.exc import DatabaseError, OperationalError
+
             engine = create_engine(db_url, pool_pre_ping=True)
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
             engine.dispose()
-        except Exception as e:
+        except (OperationalError, DatabaseError) as e:
             errors.append(f"Database connection failed: {e}")
 
     return errors
@@ -81,7 +83,7 @@ def get_database_url() -> str:
     return url
 
 
-def get_cors_origins() -> List[str]:
+def get_cors_origins() -> list[str]:
     """Get CORS origins list."""
     origins = os.environ.get("PHISHGUARD_CORS_ORIGINS", "")
     if not origins:

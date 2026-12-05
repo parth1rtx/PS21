@@ -1,9 +1,9 @@
+import json
 import os
 import time
 from pathlib import Path
 
 import joblib
-import json
 import pandas as pd
 import torch
 from transformers import DistilBertForSequenceClassification, DistilBertTokenizerFast
@@ -94,11 +94,12 @@ def analyze_email(subject: str, body: str) -> ModalityResult:
             modality=Modality.EMAIL, available=True, label=label,
             probability=p, probability_calibrated=True, score=round(p * 100, 1),
             evidence=evidence,
-            limitations=[
-                "Text only: sender authentication (SPF/DKIM), headers, attachments and link "
-                "destinations were not analysed.",
+            limitations=(
+                ("Text only: sender authentication (SPF/DKIM), headers, attachments and link "
+                 "destinations were not analysed."),
                 "Label 'phishing' means spam-or-phishing: training data mixes spam and phishing corpora.",
-                "A 'legitimate' label does not mean the email is safe."],
+                "A 'legitimate' label does not mean the email is safe.",
+            ),
             model_version=cfg["version"], latency_ms=(time.perf_counter() - started) * 1000)
 
     model, cal, cfg = bundle[1], bundle[2], bundle[3]
@@ -122,11 +123,12 @@ def analyze_email(subject: str, body: str) -> ModalityResult:
         modality=Modality.EMAIL, available=True, label=label,
         probability=p, probability_calibrated=True, score=round(p * 100, 1),
         evidence=evidence,
-        limitations=[
+        limitations=(
             ("Text only: sender authentication (SPF/DKIM), headers, attachments and link "
-            "destinations were not analysed."),
+             "destinations were not analysed."),
             "Label 'phishing' means spam-or-phishing: training data mixes spam and phishing corpora.",
             ("Trained on public corpora whose era and style differ from modern email. On an "
-            "independent source the false-positive rate was higher than the target; see the model card."),
-            "A 'legitimate' label does not mean the email is safe."],
+             "independent source the false-positive rate was higher than the target; see the model card."),
+            "A 'legitimate' label does not mean the email is safe.",
+        ),
         model_version=cfg["version"], latency_ms=(time.perf_counter() - started) * 1000)

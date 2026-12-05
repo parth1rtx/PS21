@@ -1,3 +1,8 @@
+import os
+from pathlib import Path
+
+import joblib
+
 from app.schemas.common import (
     FusionResult,
     Label,
@@ -6,13 +11,9 @@ from app.schemas.common import (
     RiskCategory,
 )
 
-import json
-import os
-from pathlib import Path
-import joblib
-
 _ROOT = Path(__file__).resolve().parents[3]
 _FUSION_DIR = Path(os.environ.get("PHISHGUARD_FUSION_MODEL_DIR", _ROOT / "ml/artifacts/fusion"))
+
 
 def _load_stacked_lr():
     p = _FUSION_DIR / "stacked_lr.joblib"
@@ -20,8 +21,9 @@ def _load_stacked_lr():
         return None
     try:
         return joblib.load(p)
-    except Exception:
+    except (OSError, EOFError, ValueError):
         return None
+
 
 _STACKED = _load_stacked_lr()
 
@@ -77,14 +79,16 @@ def fuse(results: list[ModalityResult]) -> FusionResult:
         and email_r.probability_calibrated
     ):
         import math
+
         def _logit(p):
             p = min(max(p, 1e-4), 1 - 1e-4)
             return math.log(p / (1 - p))
+
         try:
             p = float(_STACKED.predict_proba([[_logit(url_r.probability), _logit(email_r.probability)]])[0][1])
             calibrated_probability = p
             risk_score = float(p * 100.0)
-        except Exception:
+        except (ValueError, AttributeError, TypeError):
             calibrated_probability = None
             if usable:
                 base = max(r.score for r in usable)
