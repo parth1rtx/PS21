@@ -1,68 +1,44 @@
-import { useEffect, useMemo, useState } from 'react'
-import { analyzeScreenshot, checkImage } from '../api'
-import { ErrorBox, ModalityCard, PageTitle, Spinner } from '../components'
+import { useState } from 'react'
+import { analyzeScreenshot } from '../api'
+import { ErrorBox, ModalityCard, RiskGauge, Spinner, UploadZone } from '../components'
 import { buttonCls, inputCls } from '../styles'
 import type { ModalityResult } from '../types'
 import { useRequest } from '../useRequest'
+import { motion } from 'framer-motion'
 
 export default function ScreenshotPage() {
   const [file, setFile] = useState<File | null>(null)
-  const [url, setUrl] = useState('')
   const [fileError, setFileError] = useState<string | null>(null)
+  const [url, setUrl] = useState('')
   const req = useRequest<ModalityResult>()
-
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
-
   return (
-    <div>
-      <PageTitle
-        title="Screenshot analysis"
-        subtitle="Reads the text in a page screenshot and compares any brand it mentions with the URL. The image is processed in memory and is not saved."
-      />
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (file) void req.run(() => analyzeScreenshot(file, url))
-        }}
-      >
-        <label className="block text-sm text-slate-300" htmlFor="shot">
-          Screenshot (PNG, JPEG or WebP, up to 5 MB)
-        </label>
-        <input
-          id="shot"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          className="block text-sm text-slate-300"
-          onChange={(e) => {
-            const f = e.target.files?.[0] ?? null
-            const problem = f ? checkImage(f) : null
-            setFileError(problem)
-            setFile(problem ? null : f)
-          }}
-        />
-        {fileError && <p className="text-sm text-red-300">{fileError}</p>}
-        {preview && <img src={preview} alt="Selected screenshot preview" className="max-h-64 rounded border border-slate-700" />}
+    <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1, y: 20 }}} initial="hidden" animate="show" className="space-y-6">
+      {/* Dashboard header */}
+      <motion.section variants={{ hidden: { opacity: 0 }, show: { opacity: 1, y: 20 } }} initial="hidden" animate="show" className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3867F0]">Security Intelligence</div>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#17233C]">Screenshot Analysis</h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-[#718096]">Upload a screenshot to detect brand spoofing and credential harvesting UI.</p>
+        </div>
+      </motion.section>
 
-        <label className="block text-sm text-slate-300" htmlFor="shot-url">
-          URL the screenshot came from (optional, enables the brand/domain check)
-        </label>
-        <input
-          id="shot-url"
-          className={inputCls}
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="http://example.com/login"
-          maxLength={2048}
-        />
-        <button className={buttonCls} disabled={req.loading || !file}>
-          Analyze
-        </button>
+      <form className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-4" onSubmit={(e) => { e.preventDefault(); if (file) void req.run(() => analyzeScreenshot(file, url)) }}>
+        <UploadZone file={file} setFile={setFile} fileError={fileError} setFileError={setFileError} />
+        <div>
+          <label className="mb-2 block text-sm font-medium text-[#17233C]" htmlFor="u">Optional URL context</label>
+          <input id="u" className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
+        <button className={buttonCls} disabled={req.loading || !file}>Analyze Screenshot</button>
       </form>
+
       <Spinner show={req.loading} />
       <ErrorBox error={req.error} requestId={req.requestId} />
-      {req.data && <ModalityCard r={req.data} />}
-    </div>
+      {req.data && (
+        <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1, y: 0 }}} initial="hidden" animate="show" className="grid gap-6 lg:grid-cols-[auto_1fr]">
+          <div className="flex justify-center"><RiskGauge score={req.data.score} /></div>
+          <ModalityCard r={req.data} />
+        </motion.div>
+      )}
+    </motion.div>
   )
 }

@@ -1,10 +1,12 @@
-import json
 import os
 import time
 from pathlib import Path
 
 import joblib
+import json
 import pandas as pd
+import torch
+from transformers import DistilBertForSequenceClassification, DistilBertTokenizerFast
 
 from app.schemas.common import Evidence, Label, Modality, ModalityResult
 from app.services.email_features import (
@@ -27,12 +29,21 @@ def _load():
     d = _model_dir()
     if str(d) in _CACHE:
         return _CACHE[str(d)]
-    if not (d / "model.joblib").exists():
+    if not (d / "model.joblib").exists() and not (d / "model" / "config.json").exists():
         return None
+    # DistilBERT artifact layout
+    if (d / "model" / "config.json").exists():
+        model = DistilBertForSequenceClassification.from_pretrained(d / "model")
+        tok = DistilBertTokenizerFast.from_pretrained(d / "model")
+        cal = joblib.load(d / "calibrator.joblib")
+        cfg = json.loads((d / "config.json").read_text())
+        bundle = ("distilbert", model, tok, cal, cfg)
+        _CACHE[str(d)] = bundle
+        return bundle
     bundle = (joblib.load(d / "model.joblib"), joblib.load(d / "calibrator.joblib"),
               json.loads((d / "config.json").read_text()))
-    _CACHE[str(d)] = bundle
-    return bundle
+    _CACHE[str(d)] = ("tfidf",) + bundle
+    return _CACHE[str(d)]
 
 
 def _top_terms(model, frame, k=5):
@@ -61,15 +72,39 @@ def analyze_email(subject: str, body: str) -> ModalityResult:
                 observed_value=", ".join(found[:5])))
 
     bundle = _load()
-    if bundle is None:  # no model: say so. Never pretend the email is safe.
+    if bundle is None:
         return ModalityResult(
             modality=Modality.EMAIL, available=False, evidence=evidence,
             limitations=["No trained email model was found, so no verdict was produced."])
 
-    model, cal, cfg = bundle
+    if bundle[0] == "distilbert":
+        _, model, tok, cal, cfg = bundle
+        model.eval()
+        text = f"Subject: {subject}\n\n{body}"
+        enc = tok(text, truncation=True, max_length=cfg.get("max_length", 256), return_tensors="pt")
+        with torch.no_grad():
+            logits = model(**enc).logits
+        raw = float(torch.softmax(logits, dim=-1)[0, 1])
+        p = float(cal.predict([raw])[0])
+        label = Label.PHISHING if p >= cfg["threshold"] else Label.LEGITIMATE
+        evidence.append(Evidence(
+            id="email.model_estimate", severity="info", kind="model_inference", source=cfg["version"],
+            description=f"Email model estimated a calibrated phishing probability of {p:.2f}"))
+        return ModalityResult(
+            modality=Modality.EMAIL, available=True, label=label,
+            probability=p, probability_calibrated=True, score=round(p * 100, 1),
+            evidence=evidence,
+            limitations=[
+                "Text only: sender authentication (SPF/DKIM), headers, attachments and link "
+                "destinations were not analysed.",
+                "Label 'phishing' means spam-or-phishing: training data mixes spam and phishing corpora.",
+                "A 'legitimate' label does not mean the email is safe."],
+            model_version=cfg["version"], latency_ms=(time.perf_counter() - started) * 1000)
+
+    model, cal, cfg = bundle[1], bundle[2], bundle[3]
     frame = pd.DataFrame([{"text": model_text(subject, body),
                            **structural_features(subject, body)}])
-    frame = frame[["text", *STRUCT_COLS]]  # the pipeline selects what it needs
+    frame = frame[["text", *STRUCT_COLS]]
     p = float(cal.predict([float(model.predict_proba(frame)[0, 1])])[0])
     label = Label.PHISHING if p >= cfg["threshold"] else Label.LEGITIMATE
 

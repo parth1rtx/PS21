@@ -6,7 +6,26 @@ from app.schemas.common import (
     RiskCategory,
 )
 
-FUSION_VERSION = "rule_based_v1"
+import json
+import os
+from pathlib import Path
+import joblib
+
+_ROOT = Path(__file__).resolve().parents[3]
+_FUSION_DIR = Path(os.environ.get("PHISHGUARD_FUSION_MODEL_DIR", _ROOT / "ml/artifacts/fusion"))
+
+def _load_stacked_lr():
+    p = _FUSION_DIR / "stacked_lr.joblib"
+    if not p.exists():
+        return None
+    try:
+        return joblib.load(p)
+    except Exception:
+        return None
+
+_STACKED = _load_stacked_lr()
+
+FUSION_VERSION = "stacked_lr_v1" if _STACKED is not None else "rule_based_v1"
 ALL_MODALITIES = [Modality.URL, Modality.EMAIL, Modality.SCREENSHOT, Modality.CREDENTIAL]
 
 CONFIDENCE_BY_SOURCES = {0: 0.0, 1: 0.35, 2: 0.55, 3: 0.75, 4: 0.90}
@@ -44,12 +63,42 @@ def fuse(results: list[ModalityResult]) -> FusionResult:
         )
 
     # Risk score
-    if usable:
-        base = max(r.score for r in usable)
-        bonus = CORROBORATION_BONUS * max(len(flagged) - 1, 0)
-        risk_score: float | None = float(min(100, base + bonus))
+    url_r = next((r for r in usable if r.modality == Modality.URL), None)
+    email_r = next((r for r in usable if r.modality == Modality.EMAIL), None)
+    calibrated_probability: float | None = None
+
+    if (
+        _STACKED is not None
+        and url_r is not None
+        and email_r is not None
+        and url_r.probability is not None
+        and email_r.probability is not None
+        and url_r.probability_calibrated
+        and email_r.probability_calibrated
+    ):
+        import math
+        def _logit(p):
+            p = min(max(p, 1e-4), 1 - 1e-4)
+            return math.log(p / (1 - p))
+        try:
+            p = float(_STACKED.predict_proba([[_logit(url_r.probability), _logit(email_r.probability)]])[0][1])
+            calibrated_probability = p
+            risk_score = float(p * 100.0)
+        except Exception:
+            calibrated_probability = None
+            if usable:
+                base = max(r.score for r in usable)
+                bonus = CORROBORATION_BONUS * max(len(flagged) - 1, 0)
+                risk_score = float(min(100, base + bonus))
+            else:
+                risk_score = None
     else:
-        risk_score = None
+        if usable:
+            base = max(r.score for r in usable)
+            bonus = CORROBORATION_BONUS * max(len(flagged) - 1, 0)
+            risk_score = float(min(100, base + bonus))
+        else:
+            risk_score = None
 
     # Risk category
     if not usable:
@@ -90,7 +139,7 @@ def fuse(results: list[ModalityResult]) -> FusionResult:
     return FusionResult(
         risk_category=category, risk_score=risk_score,
         risk_score_definition=RISK_SCORE_DEFINITION,
-        calibrated_probability=None,  # rule-based fusion has no calibrated probability
+        calibrated_probability=calibrated_probability,
         confidence=confidence, uncertainty_reasons=reasons, contradictions=contradictions,
         missing_modalities=missing, drivers=drivers, fusion_method=FUSION_VERSION,
     )

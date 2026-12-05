@@ -18,9 +18,9 @@ export default function FeedbackBox({ id }: { id: string }) {
 
   return (
     <section className={`${cardCls} mt-6`}>
-      <h3 className="font-semibold text-white">Feedback</h3>
+      <h3 className="font-semibold text-[#17233C]">Feedback</h3>
       {req.data ? (
-        <p className="mt-2 text-sm text-slate-300">
+        <p className="mt-2 text-sm text-slate-600">
           Thank you. Your feedback is stored with this analysis for review. It does not change the
           models automatically.
         </p>
@@ -40,7 +40,7 @@ export default function FeedbackBox({ id }: { id: string }) {
               </label>
             ))}
           </div>
-          <label htmlFor="fb-comment" className="block text-xs text-slate-400">
+          <label htmlFor="fb-comment" className="block text-xs text-[#718096]">
             Optional comment (max 500 characters). Do not include personal information.
           </label>
           <textarea id="fb-comment" className={`${inputCls} h-20`} maxLength={500}

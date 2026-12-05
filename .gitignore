@@ -13,3 +13,13 @@ ml/artifacts/**/*.joblib
 .vscode/
 venv/
 *.db
+
+# Presentation / build artifacts (do not deploy)
+*.pptx
+*.pdf
+_shots/
+build_pdf.py
+build_ppt.py
+build_viva_pdf.py
+PS21_Presentation*
+PS21_Viva*

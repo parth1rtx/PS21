@@ -1,0 +1,10 @@
+{
+  "version": "stacked_lr_v1",
+  "coef": [
+    1.2189611965813867,
+    0.5027056584870655
+  ],
+  "intercept": 1.3054125565251786,
+  "training_split": "half A of synthetic fusion pairs, as in fusion_ablation.py",
+  "threshold_half_a": 0.8767352291380874
+}

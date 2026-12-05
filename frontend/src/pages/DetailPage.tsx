@@ -31,12 +31,12 @@ export default function DetailPage() {
     }
   }
 
-  if (result?.id !== id) return <p className="text-sm text-slate-400">Loading…</p>
+  if (result?.id !== id) return <p className="text-sm text-[#718096]">Loading…</p>
   if (result.error || !result.report) {
     return (
       <div>
-        <p role="alert" className="text-sm text-red-300">{result.error ?? 'Not found'}</p>
-        <Link to="/history" className="text-sm text-sky-400 underline">Back to history</Link>
+        <p role="alert" className="text-sm text-rose-600">{result.error ?? 'Not found'}</p>
+        <Link to="/history" className="text-sm text-[#3867F0] underline">Back to history</Link>
       </div>
     )
   }
@@ -46,11 +46,11 @@ export default function DetailPage() {
     <div>
       <PageTitle title="Analysis detail" subtitle={`Saved ${new Date(r.created_at).toLocaleString()}`} />
       <div className="mb-4 flex flex-wrap gap-3 text-sm">
-        <Link to="/history" className="text-sky-400 underline">Back to history</Link>
-        <a href={reportUrl(id)} download className="text-sky-400 underline">Download JSON report</a>
-        <button type="button" onClick={() => void remove()} className="text-red-300 underline">Delete</button>
+        <Link to="/history" className="text-[#3867F0] underline">Back to history</Link>
+        <a href={reportUrl(id)} download className="text-[#3867F0] underline">Download JSON report</a>
+        <button type="button" onClick={() => void remove()} className="text-rose-600 underline">Delete</button>
       </div>
-      {actionError && <p role="alert" className="mb-3 text-sm text-red-300">{actionError}</p>}
+      {actionError && <p role="alert" className="mb-3 text-sm text-rose-600">{actionError}</p>}
 
       <FusionPanel fusion={r.fusion} summary={r.summary} action={r.recommended_action} />
       <p className="mt-3 text-xs text-slate-500">
@@ -58,10 +58,10 @@ export default function DetailPage() {
         {Object.entries(r.model_versions).map(([k, v]) => `${k} ${v}`).join(', ')} · ID {r.analysis_id}
       </p>
 
-      <h2 className="mt-6 text-lg font-semibold text-white">Evidence explorer</h2>
+      <h2 className="mt-6 text-lg font-semibold text-[#17233C]">Evidence explorer</h2>
       <section className={`${cardCls} mt-2`}><EvidenceExplorer modalities={r.modalities} /></section>
 
-      <h2 className="mt-6 text-lg font-semibold text-white">Findings by module</h2>
+      <h2 className="mt-6 text-lg font-semibold text-[#17233C]">Findings by module</h2>
       {r.modalities.map((m) => <ModalityCard key={m.modality} r={m} />)}
 
       <FeedbackBox id={id} />

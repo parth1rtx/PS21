@@ -52,7 +52,7 @@
       "n": 3000,
       "n_positive": 1496
     },
-    "stacked_lr (experiment, not served)": {
+    "stacked_lr": {
       "threshold": 0.8767352291380874,
       "precision": 0.9908103592314118,
       "recall": 0.7927807486631016,

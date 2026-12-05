@@ -71,7 +71,7 @@ def main():
               "rule_fusion": rule_scores(pu, pe, thr_u, thr_e)}
     Z = np.column_stack([logit(pu), logit(pe)])
     stack = LogisticRegression(max_iter=1000).fit(Z[A], y[A])
-    scores["stacked_lr (experiment, not served)"] = stack.predict_proba(Z)[:, 1]
+    scores["stacked_lr"] = stack.predict_proba(Z)[:, 1]
 
     results = {}
     print(f"\n{'method':38s} PR-AUC  precision recall  FPR     (half B, threshold set on half A)")
